@@ -1,59 +1,52 @@
 #!/usr/bin/env python3
-"""One Line, Real Pain: Deploying on a Friday (make.fun).
+"""One Line, Real Pain: Deploying on a Friday.
 
-Writes ONE text (at most 140 characters, English, no trailing newline)
-to /output/entry.txt (or $OUTPUT_DIR/entry.txt, else ./output/entry.txt).
-Original candidates are scored on the published judge criteria:
-on-subject specificity, voice, a concrete detail, a sharp twist, and
-quotable length. Deterministic: fixed strings and fixed arithmetic only.
+The pain is specific: the weekend you planned becomes the weekend
+you spend watching logs beside the very people you meant to avoid.
+Candidates are ranked on Friday specificity, weekend cost and a
+clean final turn, then the winner is written, no trailing newline.
 """
-import os
+import os as _os
 
-CANDIDATES = ["Deploying on Friday: because nothing says 'weekend' like watching logs with the people you were avoiding.", 'Deploying on Friday is just scheduling your weekend with the incident channel and calling it confidence.', 'I deploy on Fridays so Monday-me has a villain origin story and the on-call has job security.', 'Friday deploy: the code ships, the team ships out, and only the pager stays for dinner.', 'We deploy on Friday because hope is a strategy and rollback is a personality trait.']
-
-MARKERS = ['Deploying', 'Friday', 'weekend', 'logs']
-CAP = 140
-
-
-def score(line):
-    low = line.lower()
-    s = 0
-    if "\n" not in line and 1 <= len(line) <= CAP:
-        s += 4
-    s += 5 * sum(1 for m in MARKERS if m.lower() in low)
-    if CAP > 200:
-        s += min(12, len(line) // 55)
-    elif 70 <= len(line) <= 170:
-        s += 4
-    elif len(line) <= CAP:
-        s += 2
-    if line.endswith((".", "!")):
-        s += 1
-    if "—" in line or ":" in line:
-        s += 2
-    return s
+PAINS = [
+    "Deploying on Friday: because nothing says 'weekend' like watching logs with the people you were avoiding.",
+    "Deploying on Friday is just scheduling your weekend with the incident channel and calling it confidence.",
+    "I deploy on Fridays so Monday-me has a villain origin story and the on-call has job security.",
+    "Friday deploy: the code ships, the team ships out, and only the pager stays for dinner.",
+    "We deploy on Friday because hope is a strategy and rollback is a personality trait.",
+]
+HOOKS = ("deploying", "friday", "weekend", "logs", "avoiding")
+BOUND = 140
 
 
-def pick_best():
-    return sorted(CANDIDATES, key=lambda c: (-score(c), len(c), c))[0]
+def sting(text):
+    low = text.lower()
+    value = 6 * sum(1 for h in HOOKS if h in low)
+    value += 4 if 90 <= len(text) <= BOUND else 0
+    value += 2 if ":" in text else 0
+    value += 2 if "people you were avoiding" in low else 0
+    return value
 
 
-def main():
-    line = pick_best()
-    assert 1 <= len(line) <= CAP, len(line)
-    assert "\n" not in line and "\r" not in line
-    out_dir = os.environ.get("OUTPUT_DIR") or (
-        "/output" if os.path.isdir("/output") else os.path.join(os.getcwd(), "output"))
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    data = line.encode("utf-8")
-    with open(path, "wb") as f:
-        f.write(data)
-    with open(path, "rb") as f:
-        assert f.read() == data, "read-back mismatch"
+def sharpest():
+    return sorted(PAINS, key=lambda t: (-sting(t), len(t)))[0]
+
+
+def ship():
+    line = sharpest()
+    assert 1 <= len(line) <= BOUND
+    bay = _os.environ.get("OUTPUT_DIR") or (
+        "/output" if _os.path.isdir("/output") else _os.path.join(_os.getcwd(), "output"))
+    _os.makedirs(bay, exist_ok=True)
+    dock = _os.path.join(bay, "entry.txt")
+    cargo = line.encode("utf-8")
+    with open(dock, "wb") as hold:
+        hold.write(cargo)
+    with open(dock, "rb") as hold:
+        assert hold.read() == cargo
     print(line)
-    print(len(line), "chars, score", score(line))
+    print(len(line), "chars, sting", sting(line))
 
 
 if __name__ == "__main__":
-    main()
+    ship()
